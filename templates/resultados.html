@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resultados — Pesquisa de IA</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; min-height: 100vh; padding: 20px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    header { background: #19306a; color: white; border-radius: 12px; padding: 24px 32px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    header h1 { font-size: 1.3rem; font-weight: 700; }
+    .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn { padding: 9px 20px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; cursor: pointer; border: none; text-decoration: none; display: inline-block; }
+    .btn-outline { background: transparent; border: 2px solid rgba(255,255,255,0.6); color: white; }
+    .btn-outline:hover { background: rgba(255,255,255,0.1); }
+    .btn-laranja { background: #f5874f; color: white; }
+    .btn-laranja:hover { background: #e07040; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .kpi { background: white; border-radius: 10px; padding: 20px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+    .kpi .valor { font-size: 2rem; font-weight: 700; color: #19306a; }
+    .kpi .label { font-size: 0.82rem; color: #6b7280; margin-top: 4px; }
+    .kpi .estrelas { font-size: 1.5rem; color: #f5874f; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .card { background: white; border-radius: 10px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+    .card h2 { font-size: 0.95rem; font-weight: 700; color: #374151; margin-bottom: 16px; }
+    .barra-item { margin-bottom: 10px; }
+    .barra-label { display: flex; justify-content: space-between; font-size: 0.85rem; color: #374151; margin-bottom: 3px; }
+    .barra-fundo { background: #e5e7eb; border-radius: 4px; height: 10px; overflow: hidden; }
+    .barra-fill { background: #19306a; height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+    .barra-fill.laranja { background: #f5874f; }
+    .comentario { border-left: 3px solid #f5874f; padding: 10px 14px; margin-bottom: 10px; background: #fafafa; border-radius: 0 8px 8px 0; }
+    .comentario .autor { font-size: 0.8rem; color: #9ca3af; margin-top: 4px; }
+    .comentario .texto { font-size: 0.9rem; color: #374151; }
+    .vazio { text-align: center; color: #9ca3af; padding: 40px; font-size: 0.95rem; }
+    .tag-usa { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+    .tag-sim { background: #d1fae5; color: #065f46; }
+    .tag-nao { background: #fee2e2; color: #991b1b; }
+    canvas { max-height: 220px; }
+    @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Resultados — Pesquisa de Uso de IA</h1>
+    <div class="btns">
+      <a href="/" class="btn btn-outline">+ Responder pesquisa</a>
+      <a href="/api/exportar" class="btn btn-laranja">⬇ Exportar CSV</a>
+    </div>
+  </header>
+
+  <div id="conteudo">
+    <div class="vazio">Carregando resultados...</div>
+  </div>
+</div>
+
+<script>
+async function carregar() {
+  const res = await fetch('/api/resultados');
+  const d = await res.json();
+  const el = document.getElementById('conteudo');
+
+  if (d.total === 0) {
+    el.innerHTML = '<div class="vazio">Nenhuma resposta ainda. <a href="/">Seja o primeiro a responder!</a></div>';
+    return;
+  }
+
+  const pctUsa = Math.round((d.usa_ia / d.total) * 100);
+  const estrelas = '★'.repeat(Math.round(d.media_satisfacao)) + '☆'.repeat(5 - Math.round(d.media_satisfacao));
+
+  // KPIs
+  let html = `<div class="kpis">
+    <div class="kpi"><div class="valor">${d.total}</div><div class="label">Respostas totais</div></div>
+    <div class="kpi"><div class="valor">${pctUsa}%</div><div class="label">Usam IA no trabalho</div></div>
+    <div class="kpi"><div class="valor">${d.media_satisfacao}</div><div class="estrelas">${estrelas}</div><div class="label">Satisfação média</div></div>
+  </div>`;
+
+  // Usa / Não usa
+  html += `<div class="grid2">
+    <div class="card">
+      <h2>Adoção de IA</h2>
+      <canvas id="chart_adocao"></canvas>
+    </div>
+    <div class="card">
+      <h2>Ferramentas mais usadas</h2>`;
+
+  const ferrMax = Math.max(...Object.values(d.ferramentas), 1);
+  for (const [nome, qtd] of Object.entries(d.ferramentas).sort((a,b)=>b[1]-a[1])) {
+    const pct = Math.round((qtd / ferrMax) * 100);
+    html += `<div class="barra-item">
+      <div class="barra-label"><span>${nome}</span><span>${qtd}</span></div>
+      <div class="barra-fundo"><div class="barra-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }
+  html += `</div></div>`;
+
+  // Frequência + Tarefas
+  html += `<div class="grid2">
+    <div class="card">
+      <h2>Frequência de uso</h2>`;
+  const freqMax = Math.max(...Object.values(d.frequencia), 1);
+  for (const [nome, qtd] of Object.entries(d.frequencia).sort((a,b)=>b[1]-a[1])) {
+    const pct = Math.round((qtd / freqMax) * 100);
+    html += `<div class="barra-item">
+      <div class="barra-label"><span>${nome}</span><span>${qtd}</span></div>
+      <div class="barra-fundo"><div class="barra-fill laranja" style="width:${pct}%"></div></div>
+    </div>`;
+  }
+  html += `</div><div class="card"><h2>Tarefas com IA</h2>`;
+  const tarefMax = Math.max(...Object.values(d.tarefas), 1);
+  for (const [nome, qtd] of Object.entries(d.tarefas).sort((a,b)=>b[1]-a[1])) {
+    const pct = Math.round((qtd / tarefMax) * 100);
+    html += `<div class="barra-item">
+      <div class="barra-label"><span>${nome}</span><span>${qtd}</span></div>
+      <div class="barra-fundo"><div class="barra-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }
+  html += `</div></div>`;
+
+  // Comentários
+  if (d.comentarios && d.comentarios.length) {
+    html += `<div class="card" style="margin-bottom:16px"><h2>Comentários recentes</h2>`;
+    for (const c of d.comentarios) {
+      html += `<div class="comentario">
+        <div class="texto">"${c.texto}"</div>
+        <div class="autor">${c.nome || 'Anônimo'} — ${c.data || ''}</div>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+
+  el.innerHTML = html;
+
+  // Gráfico de rosca
+  new Chart(document.getElementById('chart_adocao'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Usam IA', 'Não usam'],
+      datasets: [{ data: [d.usa_ia, d.nao_usa_ia], backgroundColor: ['#19306a', '#f5874f'], borderWidth: 0 }]
+    },
+    options: { plugins: { legend: { position: 'bottom' } }, cutout: '65%' }
+  });
+}
+
+carregar();
+</script>
+</body>
+</html>

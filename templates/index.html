@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pesquisa de Uso de Inteligência Artificial</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; min-height: 100vh; padding: 20px; }
+    .container { max-width: 640px; margin: 0 auto; }
+    header { background: #19306a; color: white; border-radius: 12px 12px 0 0; padding: 28px 32px; }
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    header p { margin-top: 6px; font-size: 0.9rem; opacity: 0.8; }
+    .card { background: white; padding: 32px; border-radius: 0 0 12px 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .grupo { margin-bottom: 28px; }
+    label.titulo { display: block; font-weight: 600; color: #1a1a2e; margin-bottom: 10px; font-size: 0.95rem; }
+    .obrigatorio { color: #e53e3e; }
+    input[type="text"], select {
+      width: 100%; padding: 10px 14px; border: 1.5px solid #d1d5db; border-radius: 8px;
+      font-size: 0.95rem; transition: border-color 0.2s; outline: none;
+    }
+    input[type="text"]:focus, select:focus { border-color: #19306a; }
+    .opcoes { display: flex; flex-direction: column; gap: 8px; }
+    .opcao { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 8px 12px; border-radius: 8px; border: 1.5px solid #e5e7eb; transition: all 0.15s; }
+    .opcao:hover { border-color: #19306a; background: #f7f8fc; }
+    .opcao input { width: 18px; height: 18px; accent-color: #19306a; cursor: pointer; }
+    .opcao span { font-size: 0.93rem; color: #374151; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .estrelas { display: flex; gap: 8px; flex-direction: row-reverse; justify-content: flex-end; }
+    .estrelas input { display: none; }
+    .estrelas label { font-size: 2rem; cursor: pointer; color: #d1d5db; transition: color 0.15s; }
+    .estrelas input:checked ~ label,
+    .estrelas label:hover,
+    .estrelas label:hover ~ label { color: #f5874f; }
+    textarea { width: 100%; padding: 10px 14px; border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 0.93rem; resize: vertical; min-height: 80px; font-family: inherit; outline: none; }
+    textarea:focus { border-color: #19306a; }
+    .btn { background: #19306a; color: white; border: none; padding: 14px 32px; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; width: 100%; transition: background 0.2s; }
+    .btn:hover { background: #37467f; }
+    .btn:disabled { background: #9ca3af; cursor: not-allowed; }
+    .sucesso { display: none; text-align: center; padding: 32px; }
+    .sucesso .icone { font-size: 3rem; margin-bottom: 12px; }
+    .sucesso h2 { color: #19306a; font-size: 1.3rem; margin-bottom: 8px; }
+    .sucesso p { color: #6b7280; font-size: 0.93rem; }
+    .link-resultados { display: block; margin-top: 16px; color: #f5874f; text-decoration: none; font-weight: 600; }
+    .link-resultados:hover { text-decoration: underline; }
+    .erro { color: #e53e3e; font-size: 0.83rem; margin-top: 4px; display: none; }
+    .condicional { display: none; }
+    .condicional.visivel { display: block; }
+    @media (max-width: 500px) { .grid2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Pesquisa de Uso de Inteligência Artificial</h1>
+    <p>Suas respostas são confidenciais e levam menos de 3 minutos.</p>
+  </header>
+  <div class="card">
+    <form id="form" novalidate>
+
+      <!-- P1: Identificação -->
+      <div class="grupo grid2">
+        <div>
+          <label class="titulo">Nome <span style="color:#9ca3af;font-weight:400">(opcional)</span></label>
+          <input type="text" name="nome" placeholder="Seu nome">
+        </div>
+        <div>
+          <label class="titulo">Setor <span style="color:#9ca3af;font-weight:400">(opcional)</span></label>
+          <input type="text" name="setor" placeholder="Ex: Operações, RH...">
+        </div>
+      </div>
+
+      <!-- P2: Usa IA? -->
+      <div class="grupo">
+        <label class="titulo">1. Você usa alguma ferramenta de IA no trabalho? <span class="obrigatorio">*</span></label>
+        <div class="opcoes">
+          <label class="opcao"><input type="radio" name="usa_ia" value="sim"> <span>Sim</span></label>
+          <label class="opcao"><input type="radio" name="usa_ia" value="nao"> <span>Não</span></label>
+        </div>
+        <div class="erro" id="erro_usa_ia">Por favor, selecione uma opção.</div>
+      </div>
+
+      <!-- P3-P5 condicionais (só aparecem se usa IA = sim) -->
+      <div id="bloco_sim" class="condicional">
+
+        <!-- P3: Quais ferramentas -->
+        <div class="grupo">
+          <label class="titulo">2. Quais ferramentas você usa? <span class="obrigatorio">*</span></label>
+          <div class="opcoes">
+            <label class="opcao"><input type="checkbox" name="ferramentas" value="ChatGPT"> <span>ChatGPT</span></label>
+            <label class="opcao"><input type="checkbox" name="ferramentas" value="Claude"> <span>Claude (Anthropic)</span></label>
+            <label class="opcao"><input type="checkbox" name="ferramentas" value="Copilot"> <span>Microsoft Copilot</span></label>
+            <label class="opcao"><input type="checkbox" name="ferramentas" value="Gemini"> <span>Google Gemini</span></label>
+            <label class="opcao"><input type="checkbox" name="ferramentas" value="Perplexity"> <span>Perplexity</span></label>
+            <label class="opcao"><input type="checkbox" name="ferramentas" value="Outra"> <span>Outra</span></label>
+          </div>
+          <div class="erro" id="erro_ferramentas">Selecione pelo menos uma ferramenta.</div>
+        </div>
+
+        <!-- P4: Frequência -->
+        <div class="grupo">
+          <label class="titulo">3. Com que frequência você usa IA no trabalho? <span class="obrigatorio">*</span></label>
+          <div class="opcoes">
+            <label class="opcao"><input type="radio" name="frequencia" value="Diariamente"> <span>Diariamente</span></label>
+            <label class="opcao"><input type="radio" name="frequencia" value="Semanalmente"> <span>Semanalmente</span></label>
+            <label class="opcao"><input type="radio" name="frequencia" value="Raramente"> <span>Raramente (menos de 1x por semana)</span></label>
+          </div>
+          <div class="erro" id="erro_frequencia">Por favor, selecione uma opção.</div>
+        </div>
+
+        <!-- P5: Tarefas -->
+        <div class="grupo">
+          <label class="titulo">4. Para quais tarefas você usa IA? <span class="obrigatorio">*</span></label>
+          <div class="opcoes">
+            <label class="opcao"><input type="checkbox" name="tarefas" value="Redação e textos"> <span>Redação e textos</span></label>
+            <label class="opcao"><input type="checkbox" name="tarefas" value="Análise de dados"> <span>Análise de dados</span></label>
+            <label class="opcao"><input type="checkbox" name="tarefas" value="Programação / código"> <span>Programação / código</span></label>
+            <label class="opcao"><input type="checkbox" name="tarefas" value="Pesquisa e resumos"> <span>Pesquisa e resumos</span></label>
+            <label class="opcao"><input type="checkbox" name="tarefas" value="Apresentações"> <span>Apresentações</span></label>
+            <label class="opcao"><input type="checkbox" name="tarefas" value="Atendimento / e-mails"> <span>Atendimento / e-mails</span></label>
+            <label class="opcao"><input type="checkbox" name="tarefas" value="Outra"> <span>Outra</span></label>
+          </div>
+          <div class="erro" id="erro_tarefas">Selecione pelo menos uma tarefa.</div>
+        </div>
+
+        <!-- P6: Satisfação -->
+        <div class="grupo">
+          <label class="titulo">5. Qual seu nível de satisfação com as ferramentas que usa? <span class="obrigatorio">*</span></label>
+          <div class="estrelas">
+            <input type="radio" name="satisfacao" id="s5" value="5"><label for="s5">★</label>
+            <input type="radio" name="satisfacao" id="s4" value="4"><label for="s4">★</label>
+            <input type="radio" name="satisfacao" id="s3" value="3"><label for="s3">★</label>
+            <input type="radio" name="satisfacao" id="s2" value="2"><label for="s2">★</label>
+            <input type="radio" name="satisfacao" id="s1" value="1"><label for="s1">★</label>
+          </div>
+          <div class="erro" id="erro_satisfacao">Por favor, avalie sua satisfação.</div>
+        </div>
+
+      </div><!-- /bloco_sim -->
+
+      <!-- P7: Comentário -->
+      <div class="grupo">
+        <label class="titulo">6. Algum comentário ou sugestão? <span style="color:#9ca3af;font-weight:400">(opcional)</span></label>
+        <textarea name="comentario" placeholder="Escreva aqui..."></textarea>
+      </div>
+
+      <button type="submit" class="btn" id="btn_enviar">Enviar resposta</button>
+    </form>
+
+    <div class="sucesso" id="sucesso">
+      <div class="icone">✅</div>
+      <h2>Resposta enviada!</h2>
+      <p>Obrigado pela sua participação. Suas respostas foram registradas.</p>
+      <a href="/resultados" class="link-resultados">Ver resultados consolidados →</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Mostrar/esconder bloco condicional
+  document.querySelectorAll('input[name="usa_ia"]').forEach(r => {
+    r.addEventListener('change', () => {
+      const bloco = document.getElementById('bloco_sim');
+      bloco.classList.toggle('visivel', r.value === 'sim');
+    });
+  });
+
+  document.getElementById('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    let valido = true;
+
+    // Valida usa_ia
+    const usaIA = document.querySelector('input[name="usa_ia"]:checked');
+    document.getElementById('erro_usa_ia').style.display = usaIA ? 'none' : 'block';
+    if (!usaIA) valido = false;
+
+    if (usaIA && usaIA.value === 'sim') {
+      // Valida ferramentas
+      const ferramentas = document.querySelectorAll('input[name="ferramentas"]:checked');
+      document.getElementById('erro_ferramentas').style.display = ferramentas.length ? 'none' : 'block';
+      if (!ferramentas.length) valido = false;
+
+      // Valida frequencia
+      const freq = document.querySelector('input[name="frequencia"]:checked');
+      document.getElementById('erro_frequencia').style.display = freq ? 'none' : 'block';
+      if (!freq) valido = false;
+
+      // Valida tarefas
+      const tarefas = document.querySelectorAll('input[name="tarefas"]:checked');
+      document.getElementById('erro_tarefas').style.display = tarefas.length ? 'none' : 'block';
+      if (!tarefas.length) valido = false;
+
+      // Valida satisfacao
+      const sat = document.querySelector('input[name="satisfacao"]:checked');
+      document.getElementById('erro_satisfacao').style.display = sat ? 'none' : 'block';
+      if (!sat) valido = false;
+    }
+
+    if (!valido) return;
+
+    const btn = document.getElementById('btn_enviar');
+    btn.disabled = true;
+    btn.textContent = 'Enviando...';
+
+    const form = e.target;
+    const payload = {
+      nome: form.nome.value.trim(),
+      setor: form.setor.value.trim(),
+      usa_ia: usaIA.value,
+      ferramentas: [...document.querySelectorAll('input[name="ferramentas"]:checked')].map(c => c.value),
+      frequencia: form.frequencia ? (document.querySelector('input[name="frequencia"]:checked')?.value || '') : '',
+      tarefas: [...document.querySelectorAll('input[name="tarefas"]:checked')].map(c => c.value),
+      satisfacao: document.querySelector('input[name="satisfacao"]:checked')?.value || null,
+      comentario: form.comentario.value.trim(),
+    };
+
+    try {
+      const res = await fetch('/api/responder', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+      if (res.ok) {
+        form.style.display = 'none';
+        document.getElementById('sucesso').style.display = 'block';
+      }
+    } catch {
+      btn.disabled = false;
+      btn.textContent = 'Enviar resposta';
+      alert('Erro ao enviar. Tente novamente.');
+    }
+  });
+</script>
+</body>
+</html>
